@@ -1,6 +1,7 @@
 package com.aziz.order.config;
 
 import com.aziz.order.dto.request.CartOwner;
+import com.aziz.order.util.exception.ApiException;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.MethodParameter;
 import org.springframework.web.bind.support.WebDataBinderFactory;
@@ -28,6 +29,14 @@ public class WebConfig implements WebMvcConfigurer, HandlerMethodArgumentResolve
     public Object resolveArgument(MethodParameter p, ModelAndViewContainer mav,
                                   NativeWebRequest request, WebDataBinderFactory f) {
         String user = request.getHeader("User-Id");
-        return new CartOwner(user == null ? null : Long.valueOf(user), request.getHeader("Session-Id"));
+        Long userId;
+
+        try {
+            userId = user == null ? null : Long.valueOf(user);
+        } catch (NumberFormatException e) {
+            throw ApiException.badRequest("Invalid User-Id header");
+        }
+
+        return new CartOwner(userId, request.getHeader("Session-Id"));
     }
 }
