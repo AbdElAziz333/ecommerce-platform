@@ -2,20 +2,16 @@ package com.aziz.product.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.CacheControl;
 import org.springframework.stereotype.Component;
-import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.concurrent.TimeUnit;
 
 @Component
 @ConditionalOnProperty(name = "storage.type", havingValue = "local", matchIfMissing = true)
-public class LocalImageStorage implements ImageStorage, WebMvcConfigurer {
+public class LocalImageStorage implements ImageStorage {
     private final Path root;
     private final String baseUrl;
 
@@ -50,13 +46,6 @@ public class LocalImageStorage implements ImageStorage, WebMvcConfigurer {
     @Override
     public String urlFor(String key) {
         return baseUrl + "/" + key;
-    }
-
-    @Override
-    public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/media/**")
-                .addResourceLocations(root.toUri().toString())
-                .setCacheControl(CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic().immutable());
     }
 
     private Path resolve(String key) {
