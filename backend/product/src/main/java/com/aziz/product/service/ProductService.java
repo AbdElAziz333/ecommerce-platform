@@ -84,6 +84,7 @@ public class ProductService {
         validateNewSkus(List.of(r.sku()));
 
         product.addVariant(r.toEntity());
+        repository.flush();   // assigns the new variant's id so the response contains it
         return dto(product);
     }
 
