@@ -120,10 +120,11 @@ public class ProductService {
         List<String> keys = variantImages.stream().map(ProductImage::getStorageKey).toList();
 
         product.removeVariant(variant);
-        product.getImages().removeAll(variantImages);
+        product.getImages().removeAll(variantImages);   // orphanRemoval deletes the rows
+        repository.flush();                             // run the DELETEs first: only one primary image is allowed per product
 
         if (primaryRemoved) {
-            product.getImages().stream().findFirst().ifPresent(i -> i.setPrimary(true));
+            product.getImages().stream().findFirst().ifPresent(i -> i.setPrimary(true));   // ordered by sortOrder
         }
 
         imageService.deleteFilesAfterCommit(keys);
