@@ -113,8 +113,20 @@ public class ProductService {
             throw ApiException.badRequest("A product must keep at least one variant");
         }
 
-        //TODO: continue deletin' a variant
-//        product.removeVariant(variant);
+        List<ProductImage> variantImages = product.getImages().stream()
+                .filter(i -> variantId.equals(i.getVariantId())).toList();
+        boolean primaryRemoved = variantImages.stream().anyMatch(ProductImage::isPrimary);
+        List<String> keys = variantImages.stream().map(ProductImage::getStorageKey).toList();
+
+        product.removeVariant(variant);
+        product.getImages().removeAll(variantImages);
+
+        if (primaryRemoved) {
+            product.getImages().stream().findFirst().ifPresent(i -> i.setPrimary(true));
+        }
+
+        imageService.deleteFilesAfterCommit(keys);
+        log.info("Variant {} of product {} deleted", variantId, productId);
     }
 
     private ProductDto dto(Product p) {

@@ -52,4 +52,8 @@ public class Product extends Auditable {
         variants.add(variant);
         variant.attachTo(this);
     }
+
+    public void removeVariant(ProductVariant variant) {
+        variants.remove(variant);
+    }
 }
