@@ -1,28 +1,27 @@
-// export interface Cart {
-//     userId: number;
-//     items: CartItemDto[];
-// }
+import type {OptionValues} from "./productTypes.ts";
 
 export interface CartItemDto {
-    productId: string;
-    productNameSnapshot: string;
-    productSlug: string
-    quantity: number;
-    unitPrice: number;
-    totalPrice: number;
+    variantId: number
+    productId: number
+    name: string
+    slug: string
+    imageUrl: string | null
+    sku: string
+    options: OptionValues
+    quantity: number
+    unitPrice: number
+    lineTotal: number
+    availableStock: number
+    inStock: boolean // availableStock >= quantity
 }
 
 export interface CartDto {
-    cartId: string;
-    sessionId: string;
-    userId: number;
-    items: CartItemDto[];
+    items: CartItemDto[]
+    itemCount: number // total quantity
+    subtotal: number
 }
 
 export interface AddItemRequest {
-    productId: string;
-    productSlug: string
-    quantity: number;
-    unitPrice: number;
-    productNameSnapshot: string;
+    variantId: number
+    quantity: number
 }

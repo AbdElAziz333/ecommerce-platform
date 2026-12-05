@@ -1,42 +1,15 @@
-import type {City} from "./commonTypes.ts";
-
-export interface Address {
-    addressId: number
-    streetLine1: string,
-    streetLine2?: string
-    city: City
-    state: string
-    postalCode: string
-    isDefaultShipping: boolean
-    createdAt: Date
-    lastModifiedAt: Date
-    userId: number
-}
+export const CITIES = ["CAIRO", "EL_BEHEIRA", "ALEXANDRIA", "TANTA"] as const
+export type City = (typeof CITIES)[number]
 
 export interface AddressDto {
-    addressId: number
-    streetLine1: string,
-    streetLine2?: string
+    id: number
+    label: string
+    streetLine: string
     city: City
     state: string
     postalCode: string
-    isDefaultShipping: boolean
+    defaultShipping: boolean
 }
 
-export interface AddressRegisterRequest {
-    streetLine1: string
-    streetLine2: string
-    city: City
-    state: string
-    postalCode: string
-    isDefaultShipping: boolean
-}
-
-export interface AddressUpdateRequest {
-    streetLine1: string
-    streetLine2: string
-    city: City
-    state: string
-    postalCode: string
-    isDefaultShipping: boolean
-}
+// Same shape for create (POST) and update (PATCH): everything except the id.
+export type AddressRequest = Omit<AddressDto, "id">

@@ -1,7 +1,7 @@
 export default function NotFoundPage() {
     return (
-        <>
-            <p>Page is not found</p>
-        </>
+        <div>
+            <h1>Not Found</h1>
+        </div>
     )
 }

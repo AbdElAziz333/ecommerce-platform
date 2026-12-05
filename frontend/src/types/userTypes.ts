@@ -1,26 +1,22 @@
-import type {PreferredLanguage} from "./commonTypes.ts";
-import type {AddressDto} from "./addressTypes.ts";
+export type Role = "CUSTOMER" | "ADMIN"
 
-export interface CurrentUserDto {
-    userId: number
+export const LANGUAGES = ["ARABIC", "ENGLISH", "RUSSIAN", "FRENCH"] as const
+export type PreferredLanguage = (typeof LANGUAGES)[number]
+
+// the one user shape the backend returns (login, signup, GET/PATCH /users/current)
+export interface User {
+    id: number
     firstName: string
     lastName: string
     email: string
     phoneNumber: string
+    role: Role
     preferredLanguage: PreferredLanguage
-    addresses: AddressDto[]
 }
 
-export interface UserDto {
-    userId: number
-    firstName: string
-    lastName: string
-}
+export type UpdateUserRequest = Partial<Pick<User, "firstName" | "lastName" | "phoneNumber" | "preferredLanguage">>
 
-export interface UserUpdateRequest {
-    userId: number
-    firstName: string
-    lastName: string
-    password: string
-    phoneNumber: string
+export interface UpdatePasswordRequest {
+    currentPassword: string
+    newPassword: string
 }

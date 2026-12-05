@@ -1,31 +1,20 @@
+import type {UpdatePasswordRequest, UpdateUserRequest, User} from "../types/userTypes.ts";
 import {userServiceApi} from "./api.ts";
-import type {CurrentUserDto, UserDto, UserUpdateRequest} from "../types/userTypes.ts";
 
-export async function getCurrentUser(): Promise<CurrentUserDto> {
-    return (await userServiceApi.get("/user/current")).data.data
+export async function getCurrentUser(): Promise<User> {
+    return (await userServiceApi.get("/current")).data.data
 }
 
-export async function getAllUsers(): Promise<UserDto[]> {
-    return (await userServiceApi.get("/users")).data.data
+export async function updateCurrentUser(request: UpdateUserRequest): Promise<User> {
+    return (await userServiceApi.patch("/current", request)).data.data
 }
 
-export async function getUserById(id: number): Promise<UserDto> {
-    return (await userServiceApi.get(`/users/${id}`)).data.data
+// 204 with fresh cookies: this device stays signed in, other devices are signed out
+export async function updateCurrentUserPassword(request: UpdatePasswordRequest): Promise<void> {
+    await userServiceApi.put("/current/password", request)
 }
 
-export async function updateUser(request: UserUpdateRequest) {
-    return (await userServiceApi.patch("", request)).data.data
-}
-
-export async function deleteUser(id?: number) {
-    const params: Record<string, any> = {}
-
-    if (id) params.id = id
-
-    try {
-        return (await userServiceApi.delete("/", {params})).data
-    } catch (err) {
-        console.error("Failed to delete user: " + err)
-        throw err;
-    }
+// 204: the backend also clears the cookies
+export async function deleteCurrentUser(): Promise<void> {
+    await userServiceApi.delete("/current")
 }

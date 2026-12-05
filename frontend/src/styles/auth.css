@@ -1,0 +1,53 @@
+/* Top bar, auth pages, home. Import in main.tsx after products.css:  import "./auth.css" */
+
+/* the global `nav` rule (border-top, margin) is for page footers: neutralise it for the top bar */
+.topbar {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    margin: 0;
+    padding: 0;
+    border-top: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.topbar-inner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 10px 16px;
+}
+
+.brand { font-size: 1.15rem; font-weight: 700; color: var(--primary-hover); }
+.brand:hover { text-decoration: none; }
+
+.topbar-links, .topbar-side { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.topbar-links { flex: 1; }
+.topbar-side { margin-left: auto; gap: 8px; }
+
+.topbar a { padding: 6px 10px; border-radius: 8px; color: var(--text); }
+.topbar a:hover { background: var(--primary-soft); text-decoration: none; }
+.topbar a.active { background: var(--primary-soft); color: var(--primary-hover); font-weight: 500; }
+.topbar a.brand { padding: 0; background: none; color: var(--primary-hover); }
+.topbar a.btn-primary { color: #fff; background: var(--primary); }
+.topbar a.btn-primary:hover { background: var(--primary-hover); }
+
+.topbar .divider { width: 1px; height: 20px; margin: 0 6px; background: var(--border); }
+
+.auth-card { max-width: 440px; margin: 0 auto; }
+.auth-card h1 { margin-bottom: 16px; text-align: center; }
+.auth-card .muted { text-align: center; }
+
+.hero {
+    padding: 64px 24px;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--primary-soft), #f3f8fc);
+    text-align: center;
+}
+.hero h1 { margin-bottom: 8px; font-size: 2rem; }
+.hero .actions { justify-content: center; margin-top: 20px; }

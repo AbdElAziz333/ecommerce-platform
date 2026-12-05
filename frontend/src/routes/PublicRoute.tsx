@@ -1,22 +1,18 @@
-import {useNavigate} from "react-router-dom";
-import {useAuth} from "../hooks/useAuth.ts";
-import {authenticatedUserPageUrl} from "./routes.tsx";
-import type {ReactNode} from "react";
+import {Navigate, Outlet, useLocation} from "react-router-dom";
+import {useAuth} from "../context/AuthContext.tsx";
 
-interface PublicRouteProps {
-    children: ReactNode;
-}
+// guests only. As soon as login or signup succeeds the user exists, so this sends them on:
+// back to the page that asked for a login, or home. The login/signup pages need no navigate() of their own.
+export function PublicRoute() {
+    const {user, loading} = useAuth()
+    const location = useLocation()
 
-export function PublicRoute({ children }: PublicRouteProps) {
-    const navigate = useNavigate()
-    const { user, loading } = useAuth();
-
-    if (loading) return <div>Loading...</div>;
+    if (loading) return <div className="page"><p className="muted">Loading...</p></div>
 
     if (user) {
-        navigate(authenticatedUserPageUrl);
-        return;
+        const from = location.state?.from
+        return <Navigate to={from ? from.pathname + (from.search ?? "") : "/home"} replace/>
     }
 
-    return <>{children}</>;
+    return <Outlet/>
 }

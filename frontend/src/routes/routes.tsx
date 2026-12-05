@@ -1,125 +1,74 @@
-import {createBrowserRouter} from "react-router-dom";
+import {createBrowserRouter, Navigate} from "react-router-dom";
 import NotFoundPage from "../pages/NotFoundPage.tsx";
+import CurrentUserPage from "../pages/auth/CurrentUserPage.tsx";
+import LoginPage from "../pages/auth/LoginPage.tsx";
+import SignupPage from "../pages/auth/SignupPage.tsx";
+import ProductsPage from "../pages/product/ProductsPage.tsx";
+import ProductPage from "../pages/product/ProductPage.tsx";
+import CreateProductPage from "../pages/product/CreateProductPage.tsx";
+import EditProductPage from "../pages/product/EditProductPage.tsx";
+import CartPage from "../pages/cart/CartPage.tsx";
+import OrdersPage from "../pages/order/OrdersPage.tsx";
+import OrderPage from "../pages/order/OrderPage.tsx";
+import CreateOrderPage from "../pages/order/CreateOrderPage.tsx";
+import AddressesPage from "../pages/address/AddressesPage.tsx";
 import HomePage from "../pages/HomePage.tsx";
-import UsersPage from "../pages/UsersPage.tsx";
-import UserPage from "../pages/UserPage.tsx";
-import OtpVerificationPage from "../pages/OtpVerificationPage.tsx";
-import AuthenticatedUserPage from "../pages/AuthenticatedUserPage.tsx";
-import LoginPage from "../pages/LoginPage.tsx";
-import SignupPage from "../pages/SignupPage.tsx";
+import Layout from "../components/Layout.tsx";
 import {PublicRoute} from "./PublicRoute.tsx";
 import {ProtectedRoute} from "./ProtectedRoute.tsx";
-import ProductsPage from "../pages/ProductsPage.tsx";
-import ProductPage from "../pages/ProductPage.tsx";
-import ProductCreationPage from "../pages/ProductCreationPage.tsx";
-import SearchProductsPage from "../pages/SearchProductsPage.tsx";
-import AuthenticatedUserProductsPage from "../pages/AuthenticatedUserProductsPage.tsx";
-import CartPage from "../pages/CartPage.tsx";
-import OrdersPage from "../pages/OrdersPage.tsx";
-
-export const homePageUrl = "/";
-export const usersPageUrl = "/users";
-export const signupPageUrl = "/signup";
-export const otpVerificationPageUrl = "/signup/verify-otp";
-export const loginPageUrl = "/login";
-export const authenticatedUserPageUrl = "/user/my-profile";
-export const productsPageUrl = "/products";
-export const productCreationPageUrl = "/products/create";
-export const authenticatedUserProductsPageUrl = "/products/my-products";
-export const productsSearchPageUrl = "/products/search";
-export const cartPageUrl = "/cart";
-export const ordersPageUrl = "/orders";
+import {AuthGate} from "./AuthGate.tsx";
+import {RequireAdmin} from "./RequireAdmin.tsx";
 
 export const router = createBrowserRouter([
     {
-        path: homePageUrl,
-        element: (
-            <PublicRoute>
-                <HomePage />
-            </PublicRoute>
-        ),
-        errorElement: <NotFoundPage />
+        element: <Layout/>, // the top bar around every page
+        errorElement: <NotFoundPage/>,
+        children: [
+            {path: "/", element: <Navigate to="/home" replace/>},
 
+            // open to everyone, guests and users
+            {
+                element: <AuthGate/>,
+                children: [
+                    {path: "/home", element: <HomePage/>},
+                    {path: "/products", element: <ProductsPage/>},
+                    {path: "/products/:slug", element: <ProductPage/>},
+                    {path: "/cart", element: <CartPage/>},
+                ],
+            },
+
+            // guests only (a signed-in user is sent on)
+            {
+                element: <PublicRoute/>,
+                children: [
+                    {path: "/login", element: <LoginPage/>},
+                    {path: "/signup", element: <SignupPage/>},
+                ],
+            },
+
+            // signed-in users
+            {
+                element: <ProtectedRoute/>,
+                children: [
+                    {path: "/profile", element: <CurrentUserPage/>},
+                    {path: "/addresses", element: <AddressesPage/>},
+                    {path: "/checkout", element: <CreateOrderPage/>},
+                    {path: "/orders", element: <OrdersPage/>},
+                    {path: "/orders/:id", element: <OrderPage/>},
+
+                    // the store owner
+                    {
+                        element: <RequireAdmin/>,
+                        children: [
+                            {path: "/admin/products", element: <ProductsPage admin/>},
+                            {path: "/admin/products/new", element: <CreateProductPage/>},
+                            {path: "/admin/products/:id/edit", element: <EditProductPage/>},
+                            {path: "/admin/orders", element: <OrdersPage admin/>},
+                            {path: "/admin/orders/:id", element: <OrderPage admin/>},
+                        ],
+                    },
+                ],
+            },
+        ],
     },
-    {
-        path: signupPageUrl,
-        element: (
-            <PublicRoute>
-                <SignupPage />
-            </PublicRoute>
-        ),
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: otpVerificationPageUrl,
-        element: (
-            <PublicRoute>
-                <OtpVerificationPage />
-            </PublicRoute>
-        ),
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: loginPageUrl,
-        element: (
-            <PublicRoute>
-                <LoginPage />
-            </PublicRoute>
-        ),
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: authenticatedUserPageUrl,
-        element: (
-            <ProtectedRoute>
-                <AuthenticatedUserPage />
-            </ProtectedRoute>
-        ),
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: usersPageUrl,
-        element: <UsersPage />,
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: "/user/:userId?",
-        element: <UserPage />,
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: productsPageUrl,
-        element: <ProductsPage />,
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: "/product/:slug",
-        element: <ProductPage />,
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: productCreationPageUrl,
-        element: <ProductCreationPage />,
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: productsSearchPageUrl,
-        element: <SearchProductsPage />,
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: authenticatedUserProductsPageUrl,
-        element: <AuthenticatedUserProductsPage />,
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: cartPageUrl,
-        element: <CartPage />,
-        errorElement: <NotFoundPage />
-    },
-    {
-        path: ordersPageUrl,
-        element: <OrdersPage />,
-        errorElement: <NotFoundPage />
-    }
-]);
+])

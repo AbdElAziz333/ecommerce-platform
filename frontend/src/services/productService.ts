@@ -1,30 +1,69 @@
-import type {ProductDto, ProductCreationRequest, ProductUpdateRequest} from "../types/productTypes.ts";
-import {productServiceApi} from "./api.ts";
+import type {
+    CreateProductRequest,
+    ImageDto,
+    ProductDto,
+    UpdateProductRequest,
+    UpdateVariantRequest,
+    VariantRequest
+} from "../types/productTypes.ts";
+import {adminProductServiceApi, productServiceApi} from "./api.ts";
 
-export async function getAllProducts(): Promise<ProductDto[]> {
-    return (await productServiceApi.get("")).data.data
+// ---- public: /api/v1/products ----
+
+export async function getProducts(page = 0): Promise<ProductDto[]> {
+    return (await productServiceApi.get("", {params: {page}})).data.data
 }
 
-export async function getProductBySlug(slug: string | undefined): Promise<ProductDto> {
+export async function getProductBySlug(slug: string): Promise<ProductDto> {
     return (await productServiceApi.get(`/${slug}`)).data.data
 }
 
-export async function createProduct(data: ProductCreationRequest): Promise<ProductDto> {
-    return (await productServiceApi.post("", data)).data.data
+// ---- admin: /api/v1/admin/products ----
+
+export async function getAdminProduct(id: number): Promise<ProductDto> {
+    return (await adminProductServiceApi.get(`/${id}`)).data.data
 }
 
-export async function updateProduct(data: ProductUpdateRequest): Promise<ProductDto> {
-    return (await productServiceApi.patch("", data)).data.data
+export async function createProduct(data: CreateProductRequest): Promise<ProductDto> {
+    return (await adminProductServiceApi.post("", data)).data.data
 }
 
-export async function deleteProductById(productId: string): Promise<void> {
-    return (await productServiceApi.delete(`/${productId}`)).data.data
+export async function updateProduct(id: number, data: UpdateProductRequest): Promise<ProductDto> {
+    return (await adminProductServiceApi.patch(`/${id}`, data)).data.data
 }
 
-export async function searchProducts(q: string, page = 0): Promise<ProductDto[]> {
-    return (await productServiceApi.get(`/search?q=${q}&page=${page}`)).data.data;
+export async function deleteProduct(id: number): Promise<void> {
+    await adminProductServiceApi.delete(`/${id}`)
 }
 
-export async function getAuthenticatedUserProducts(): Promise<ProductDto[]> {
-    return (await productServiceApi.get(`/u`)).data.data
+export async function addVariant(productId: number, data: VariantRequest): Promise<ProductDto> {
+    return (await adminProductServiceApi.post(`/${productId}/variants`, data)).data.data
+}
+
+export async function updateVariant(productId: number, variantId: number, data: UpdateVariantRequest): Promise<ProductDto> {
+    return (await adminProductServiceApi.patch(`/${productId}/variants/${variantId}`, data)).data.data
+}
+
+export async function deleteVariant(productId: number, variantId: number): Promise<void> {
+    await adminProductServiceApi.delete(`/${productId}/variants/${variantId}`)
+}
+
+// ---- admin: images ----
+
+export async function uploadImage(productId: number, file: File, variantId?: number): Promise<ImageDto> {
+    const body = new FormData()
+    body.append("file", file)
+
+    return (await adminProductServiceApi.post(`/${productId}/images`, body, {
+        params: {variantId}, // axios skips undefined params
+        headers: {"Content-Type": "multipart/form-data"},
+    })).data.data
+}
+
+export async function setPrimaryImage(productId: number, imageId: number): Promise<ImageDto> {
+    return (await adminProductServiceApi.patch(`/${productId}/images/${imageId}/primary`)).data.data
+}
+
+export async function deleteImage(productId: number, imageId: number): Promise<void> {
+    await adminProductServiceApi.delete(`/${productId}/images/${imageId}`)
 }

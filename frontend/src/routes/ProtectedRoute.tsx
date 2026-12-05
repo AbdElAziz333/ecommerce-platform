@@ -1,22 +1,12 @@
-import type {ReactNode} from "react";
-import {useAuth} from "../hooks/useAuth.ts";
-import {useNavigate} from "react-router-dom";
-import {homePageUrl} from "./routes.tsx";
+import {Navigate, Outlet, useLocation} from "react-router-dom";
+import {useAuth} from "../context/AuthContext.tsx";
 
-interface ProtectRouteProps {
-    children: ReactNode;
-}
+export function ProtectedRoute() {
+    const {user, loading} = useAuth()
+    const location = useLocation()
 
-export function ProtectedRoute({children}: ProtectRouteProps) {
-    const navigate = useNavigate();
-    const {user, loading} = useAuth();
+    if (loading) return <div className="page"><p className="muted">Loading...</p></div>
+    if (!user) return <Navigate to="/login" replace state={{from: location}}/> // remembered, so login returns here
 
-    if (loading) return <div>Loading...</div>
-
-    if (!user) {
-        navigate(homePageUrl);
-        return;
-    }
-
-    return <>{children}</>
+    return <Outlet/>
 }
