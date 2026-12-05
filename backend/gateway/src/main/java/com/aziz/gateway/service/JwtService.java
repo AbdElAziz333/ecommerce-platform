@@ -51,6 +51,7 @@ public class JwtService {
 
     private JwtBuilder builder(Long userId, String type, Duration ttl) {
         Instant now = Instant.now();
+
         return Jwts.builder()
                 .subject(userId.toString())
                 .claim(TYPE, type)
@@ -59,7 +60,10 @@ public class JwtService {
     }
 
     private Optional<Claims> parse(String token, String expectedType) {
-        if (token == null || token.isBlank()) return Optional.empty();
+        if (token == null || token.isBlank()) {
+            return Optional.empty();
+        }
+
         try {
             Claims claims = parser.parseSignedClaims(token).getPayload();
             return expectedType.equals(claims.get(TYPE, String.class)) ? Optional.of(claims) : Optional.empty();

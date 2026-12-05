@@ -2,15 +2,31 @@ package com.aziz.order.util.exception;
 
 import org.springframework.http.HttpStatus;
 
-public abstract class ApiException extends RuntimeException {
+public class ApiException extends RuntimeException {
     private final HttpStatus httpStatus;
 
-    public ApiException(String message, HttpStatus httpStatus) {
+    public ApiException(HttpStatus httpStatus, String message) {
         super(message);
         this.httpStatus = httpStatus;
     }
 
-    public HttpStatus getHttpStatus() {
+    public HttpStatus getStatus() {
         return httpStatus;
+    }
+
+    public static ApiException badRequest(String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST,  message);
+    }
+
+    public static ApiException unauthorized(String message) {
+        return new ApiException(HttpStatus.UNAUTHORIZED,  message);
+    }
+
+    public static ApiException notFound(String message) {
+        return new ApiException(HttpStatus.NOT_FOUND,  message);
+    }
+
+    public static ApiException conflict(String message) {
+        return new ApiException(HttpStatus.CONFLICT,  message);
     }
 }

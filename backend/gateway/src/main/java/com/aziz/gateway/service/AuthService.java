@@ -1,17 +1,16 @@
 package com.aziz.gateway.service;
 
 import com.aziz.gateway.dto.request.SignupRequest;
+import com.aziz.gateway.dto.response.AuthSession;
 import com.aziz.gateway.dto.response.AuthTokens;
+import com.aziz.gateway.dto.response.UserDto;
 import com.aziz.gateway.model.User;
 import com.aziz.gateway.repository.RefreshTokenRepository;
 import com.aziz.gateway.repository.UserRepository;
 import com.aziz.gateway.dto.request.LoginRequest;
-import com.aziz.gateway.util.exceptions.AlreadyExistsException;
-import com.aziz.gateway.util.exceptions.InvalidCredentialsException;
-import com.aziz.gateway.util.exceptions.UnauthorizedException;
+import com.aziz.gateway.util.exceptions.ApiException;
 import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -20,9 +19,6 @@ import java.util.UUID;
 @Slf4j
 @Service
 public class AuthService {
-    private static final String DEFAULT_ROLE = "ROLE_USER";
-    private static final String DEFAULT_LANGUAGE = "ARABIC";
-
     private final JwtService jwtService;
     private final RefreshTokenRepository refreshTokens;
     private final UserRepository users;
@@ -35,76 +31,64 @@ public class AuthService {
         this.refreshTokens = refreshTokens;
         this.users = users;
         this.encoder = encoder;
-        // unknown emails still pay for one BCrypt check, so response time doesn't reveal who is registered
+
+        // unknown emails still pay for one BCrypt check, so timing doesn't reveal who is registered
         this.dummyHash = encoder.encode("dummy-password");
     }
 
-    public AuthTokens login(LoginRequest request) {
-        User user = users.findByEmail(normalize(request.email())).orElse(null);
+    public AuthSession login(LoginRequest r) {
+        User user = users.findByEmail(User.normalizeEmail(r.email())).orElse(null);
+        boolean matches = encoder.matches(r.password(), user == null ? dummyHash : user.getPassword());
 
-        boolean matches = encoder.matches(request.password(), user != null ? user.getPassword() : dummyHash);
         if (user == null || !matches) {
-            throw new InvalidCredentialsException("Invalid email or password");
+            throw ApiException.badRequest("Invalid email or password");
         }
 
         log.info("User logged in: {}", user.getId());
-        return issueTokens(user);
+        return session(user);
     }
 
-    public AuthTokens signup(SignupRequest request) {
-        String email = normalize(request.email());
-        if (users.existsByEmail(email)) {
-            throw new AlreadyExistsException("User already exists with provided email");
+    public AuthSession signup(SignupRequest r) {
+        if (users.existsByEmail(User.normalizeEmail(r.email()))) {
+            throw ApiException.conflict("User already exists with provided email");
         }
 
-        User user = User.builder()
-                .firstName(request.firstName())
-                .lastName(request.lastName())
-                .email(email)
-                .password(encoder.encode(request.password()))
-                .phoneNumber(request.phoneNumber())
-                .role(DEFAULT_ROLE)
-                .preferredLanguage(DEFAULT_LANGUAGE)
-                .build();
-
-        try {
-            users.saveAndFlush(user);
-        } catch (DataIntegrityViolationException e) {   // concurrent registration with the same email
-            throw new AlreadyExistsException("User already exists with provided email");
-        }
-
+        User user = users.save(User.register(r.firstName(), r.lastName(), r.email(),
+                encoder.encode(r.password()), r.phoneNumber()));
         log.info("User registered: {}", user.getId());
-        return issueTokens(user);
+        return session(user);
     }
 
     public AuthTokens refreshToken(String refreshToken) {
         Claims claims = jwtService.parseRefreshToken(refreshToken)
-                .orElseThrow(() -> new UnauthorizedException("Refresh token is invalid or expired"));
+                .orElseThrow(() -> ApiException.unauthorized("Invalid refresh token"));
         Long userId = Long.valueOf(claims.getSubject());
 
         // atomic: a refresh token can be used exactly once, even with concurrent requests
-        boolean valid = refreshTokens.consume(claims.getId()).filter(userId::equals).isPresent();
-        if (!valid) {
-            throw new UnauthorizedException("Refresh token has been revoked or already used");
+        if (refreshTokens.consume(claims.getId()).filter(userId::equals).isEmpty()) {
+            throw ApiException.unauthorized("Invalid refresh token");
         }
 
-        User user = users.findById(userId)
-                .orElseThrow(() -> new UnauthorizedException("User no longer exists"));
-        return issueTokens(user);
+        return startSession(userId);
+    }
+
+    public AuthTokens startSession(Long userId) {
+        return issueTokens(users.findById(userId)
+                .orElseThrow(() -> ApiException.unauthorized("User no longer exists")));
     }
 
     public void logout(String refreshToken) {
         jwtService.parseRefreshToken(refreshToken).ifPresent(c -> refreshTokens.consume(c.getId()));
     }
 
-    private AuthTokens issueTokens(User user) {
-        String jti = UUID.randomUUID().toString();
-        String refreshToken = jwtService.generateRefreshToken(user.getId(), jti);
-        refreshTokens.save(user.getId(), jti);
-        return new AuthTokens(jwtService.generateAccessToken(user.getId(), user.getRole()), refreshToken);
+    private AuthSession session(User user) {
+        return new AuthSession(UserDto.from(user), issueTokens(user));
     }
 
-    private static String normalize(String email) {
-        return email.trim().toLowerCase();
+    private AuthTokens issueTokens(User user) {
+        String jti = UUID.randomUUID().toString();
+        String refresh = jwtService.generateRefreshToken(user.getId(), jti);
+        refreshTokens.save(user.getId(), jti);
+        return new AuthTokens(jwtService.generateAccessToken(user.getId(), user.getRole().authority()), refresh);
     }
 }

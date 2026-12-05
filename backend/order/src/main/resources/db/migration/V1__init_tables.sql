@@ -10,7 +10,6 @@ CREATE TABLE orders (
     shipping_city VARCHAR(30) NOT NULL,
     shipping_state VARCHAR(100) NOT NULL,
     shipping_postal_code VARCHAR(20) NOT NULL,
-    shipping_address_id BIGINT NOT NULL,
     subtotal NUMERIC(12, 2) NOT NULL CHECK (subtotal >= 0),
     shipping_amount NUMERIC(12, 2) NOT NULL CHECK (shipping_amount >= 0),
     total_amount NUMERIC(12, 2) NOT NULL CHECK (total_amount >= 0),
@@ -34,8 +33,7 @@ CREATE TABLE order_item (
     sku VARCHAR(255) NOT NULL,
     options JSONB NOT NULL DEFAULT '{}',
     unit_price NUMERIC(12, 2) NOT NULL CHECK (unit_price >= 0),
-    quantity INT NOT NULL CHECK (quantity > 0),
-    CHECK (true)
+    quantity INT NOT NULL CHECK (quantity > 0)
 );
 
 CREATE INDEX idx_order_item_order_id ON order_item (order_id);

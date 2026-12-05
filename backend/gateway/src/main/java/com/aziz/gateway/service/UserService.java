@@ -1,85 +1,68 @@
 package com.aziz.gateway.service;
 
 import com.aziz.gateway.dto.request.UpdatePasswordRequest;
-import com.aziz.gateway.dto.response.CurrentUserDto;
 import com.aziz.gateway.dto.response.UserDto;
-import com.aziz.gateway.mapper.UserMapper;
 import com.aziz.gateway.model.User;
 import com.aziz.gateway.repository.RefreshTokenRepository;
 import com.aziz.gateway.repository.UserRepository;
 import com.aziz.gateway.dto.request.UpdateUserRequest;
-import com.aziz.gateway.util.exceptions.BadRequestException;
-import com.aziz.gateway.util.exceptions.NotFoundException;
+import com.aziz.gateway.util.exceptions.ApiException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserService {
-    private static final int PAGE_SIZE = 100;
-
     private final UserRepository repository;
-    private final UserMapper mapper;
     private final PasswordEncoder encoder;
-    private final AddressService addressService;
     private final RefreshTokenRepository refreshTokens;
 
     @Transactional(readOnly = true)
-    public List<UserDto> getUsers(int page) {
-        return repository.findAll(PageRequest.of(page, PAGE_SIZE, Sort.by("createdAt"))).map(mapper::toDto).toList();
-    }
+    public UserDto getUser(Long id) { return UserDto.from(findOrThrow(id)); }
 
-    @Transactional(readOnly = true)
-    public UserDto getUserById(Long id) {
-        return mapper.toDto(findOrThrow(id));
-    }
-
-    @Transactional(readOnly = true)
-    public CurrentUserDto getCurrentUser(Long id) {
-        return mapper.toCurrentUserDto(findOrThrow(id), addressService.getAddresses(id));
+    @Transactional
+    public UserDto updateUser(Long id, UpdateUserRequest r) {
+        User user = findOrThrow(id);
+        user.updateProfile(r.firstName(), r.lastName(), r.phoneNumber(), r.preferredLanguage());
+        return UserDto.from(user);
     }
 
     @Transactional
-    public UserDto updateUser(Long id, UpdateUserRequest request) {
+    public void changePassword(Long id, UpdatePasswordRequest r) {
         User user = findOrThrow(id);
 
-        // PATCH: only apply fields that were sent
-        if (request.firstName() != null)   user.setFirstName(request.firstName());
-        if (request.lastName() != null)    user.setLastName(request.lastName());
-        if (request.phoneNumber() != null) user.setPhoneNumber(request.phoneNumber());
-
-        return mapper.toDto(user);
-    }
-
-    @Transactional
-    public void changePassword(Long id, UpdatePasswordRequest request) {
-        User user = findOrThrow(id);
-        if (!encoder.matches(request.currentPassword(), user.getPassword())) {
+        if (!encoder.matches(r.currentPassword(), user.getPassword())) {
             // 400 on purpose: a 401 would make the frontend think the session expired
-            throw new BadRequestException("Current password is incorrect");
+            throw ApiException.badRequest("Current password is incorrect");
         }
-        user.setPassword(encoder.encode(request.newPassword()));
-        refreshTokens.deleteAllForUser(id);   // sign out everywhere
+
+        if (encoder.matches(r.newPassword(), user.getPassword())) {
+            throw ApiException.badRequest("New password must be different from the current one");
+        }
+
+        user.changePassword(encoder.encode(r.newPassword()));
+        refreshTokens.deleteAllForUser(id);   // sign out everywhere; the controller re-signs this device in
         log.info("Password changed for user {}", id);
     }
 
     @Transactional
     public void deleteUser(Long id) {
-        repository.delete(findOrThrow(id));   // addresses are removed by ON DELETE CASCADE
+        User user = findOrThrow(id);
+
+        if (user.isAdmin()) {
+            throw ApiException.badRequest("The admin account cannot be deleted");
+        }
+
+        repository.delete(user);   // addresses go via ON DELETE CASCADE
         refreshTokens.deleteAllForUser(id);
         log.info("User {} deleted", id);
     }
 
     private User findOrThrow(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new NotFoundException("User not found: " + id));
+        return repository.findById(id).orElseThrow(() -> ApiException.notFound("User not found: " + id));
     }
 }

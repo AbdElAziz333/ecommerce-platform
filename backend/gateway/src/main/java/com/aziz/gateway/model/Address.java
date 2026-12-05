@@ -1,21 +1,15 @@
 package com.aziz.gateway.model;
 
+import com.aziz.gateway.util.enums.City;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import java.time.Instant;
+import java.util.Objects;
 
 @Getter
-@Setter
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@EntityListeners(AuditingEntityListener.class)
-public class Address {
+public class Address extends Auditable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -30,9 +24,9 @@ public class Address {
     @Column(nullable = false, length = 150)
     private String streetLine;
 
-    // ALEXANDRIA, EL_BEHEIRA, CAIRO, TANTA
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private String city;
+    private City city;
 
     @Column(nullable = false, length = 100)
     private String state;
@@ -43,11 +37,25 @@ public class Address {
     @Column(nullable = false)
     private Boolean defaultShipping;
 
-    @CreatedDate
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt;
+    public Address(User user, String label, String streetLine, City city,
+                   String state, String postalCode, boolean defaultShipping) {
+        this.user = user;
+        this.label = label;
+        this.streetLine = streetLine;
+        this.city = city;
+        this.state = state;
+        this.postalCode = postalCode;
+        this.defaultShipping = defaultShipping;
+    }
 
-    @LastModifiedDate
-    @Column(nullable = false)
-    private Instant updatedAt;
+    /** null arguments are left unchanged (PATCH semantics). */
+    public void update(String label, String streetLine, City city, String state, String postalCode) {
+        this.label = Objects.requireNonNullElse(label, this.label);
+        this.streetLine = Objects.requireNonNullElse(streetLine, this.streetLine);
+        this.city = Objects.requireNonNullElse(city, this.city);
+        this.state = Objects.requireNonNullElse(state, this.state);
+        this.postalCode = Objects.requireNonNullElse(postalCode, this.postalCode);
+    }
+
+    public void markDefault() { this.defaultShipping = true; }
 }

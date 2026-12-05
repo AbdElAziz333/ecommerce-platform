@@ -8,9 +8,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
-@FeignClient(name = "product-service", path = "/internal/variants")
+@FeignClient(name = "product", path = "/internal/variants")
 public interface ProductClient {
     @GetMapping
     List<VariantInfo> findVariants(@RequestParam("ids") List<Long> ids);
@@ -20,4 +24,10 @@ public interface ProductClient {
 
     @PostMapping("/release")
     void release(@RequestBody List<StockChange> changes);
+
+    default Map<Long, VariantInfo> variantsById(Collection<Long> ids) {
+        if (ids.isEmpty()) return Map.of();
+        return findVariants(List.copyOf(ids)).stream()
+                .collect(Collectors.toMap(VariantInfo::variantId, Function.identity()));
+    }
 }

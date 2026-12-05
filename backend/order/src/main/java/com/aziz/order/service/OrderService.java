@@ -6,7 +6,6 @@ import com.aziz.order.model.Cart;
 import com.aziz.order.model.CartItem;
 import com.aziz.order.model.OrderItem;
 import com.aziz.order.dto.request.CreateOrderRequest;
-import com.aziz.order.mapper.OrderMapper;
 import com.aziz.order.model.Order;
 import com.aziz.order.repository.CartRepository;
 import com.aziz.order.repository.OrderRepository;
@@ -15,6 +14,7 @@ import com.aziz.order.util.exception.*;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -25,9 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -36,28 +34,37 @@ public class OrderService {
     private static final int PAGE_SIZE = 20;
 
     private final OrderRepository repository;
-    private final CartRepository cartRepository;
+    private final CartRepository carts;
     private final ProductClient productClient;
-    private final OrderMapper mapper;
     private final OrderProperties properties;
     private final TransactionTemplate tx;
 
-    public List<OrderSummaryDto> getOrders(Long userId, int page) {
-        Pageable pageable = PageRequest.of(page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt"));
-        return repository.findByUserId(userId, pageable).map(mapper::toSummary).toList();
+    public List<OrderSummaryDto> getMyOrders(Long userId, int page) {
+        return repository.findByUserId(userId, pageable(page)).map(OrderSummaryDto::from).toList();
     }
 
-    public OrderDto getOrder(Long userId, UUID id) {
-        return mapper.toDto(findOwned(userId, id));
+    public List<OrderSummaryDto> getAllOrders(OrderStatus status, int page) {
+        Page<Order> orders = status == null
+                ? repository.findAll(pageable(page))
+                : repository.findByStatus(status, pageable(page));
+        return orders.map(OrderSummaryDto::from).toList();
+    }
+
+    public OrderDto getMyOrder(Long userId, UUID id) {
+        return OrderDto.from(repository.findByIdAndUserId(id, userId).orElseThrow(() -> notFound(id)));
+    }
+
+    public OrderDto getOrder(UUID id) {
+        return OrderDto.from(repository.findById(id).orElseThrow(() -> notFound(id)));
     }
 
     public OrderDto createOrder(Long userId, CreateOrderRequest request) {
-        List<StockChange> reserved = new ArrayList<>();
+        List<StockChange> reserved = new ArrayList<>();   // filled once stock is reserved, so a later failure can undo it
 
         try {
             Order order = tx.execute(status -> place(userId, request, reserved));
             log.info("Order {} created for user {}", order.getOrderNumber(), userId);
-            return mapper.toDto(order);
+            return OrderDto.from(order);
         } catch (RuntimeException e) {
             if (!reserved.isEmpty()) {
                 release(reserved);
@@ -68,35 +75,33 @@ public class OrderService {
     }
 
     public OrderDto cancelOrder(Long userId, UUID id) {
-        return changeStatus(() -> findOwned(userId, id), OrderStatus.CANCELLED);
+        return changeStatus(() -> repository.findByIdAndUserId(id, userId).orElseThrow(() -> notFound(id)),
+                OrderStatus.CANCELLED);
     }
 
     public OrderDto updateStatus(UUID id, OrderStatus next) {
-        return changeStatus(() -> repository.findWithItemsById(id).orElseThrow(() -> new NotFoundException("Order not found: " + id)), next);
+        return changeStatus(() -> repository.findById(id).orElseThrow(() -> notFound(id)), next);
     }
 
     private Order place(Long userId, CreateOrderRequest request, List<StockChange> reserved) {
-        Cart cart = cartRepository.findByUserIdForUpdate(userId)
+        Cart cart = carts.findForUpdateByUserId(userId)
                 .filter(c -> !c.getItems().isEmpty())
-                .orElseThrow(() -> new BadRequestException("Your cart is empty"));
+                .orElseThrow(() -> ApiException.badRequest("Your cart is empty"));
 
-        Map<Long, VariantInfo> variants = productClient
-                .findVariants(cart.getItems().stream().map(CartItem::getVariantId).toList()).stream()
-                .collect(Collectors.toMap(VariantInfo::variantId, Function.identity()));
+        Map<Long, VariantInfo> variants = productClient.variantsById(
+                cart.getItems().stream().map(CartItem::getVariantId).toList());
 
         List<OrderItem> items = cart.getItems().stream().map(ci -> {
             VariantInfo v = variants.get(ci.getVariantId());
 
             if (v == null) {
-                throw new BadRequestException("Some items in your cart are no longer available");
+                throw ApiException.badRequest("Some items in your cart are no longer available");
             }
 
             return OrderItem.snapshot(v, ci.getQuantity());
         }).toList();
 
-        List<StockChange> changes = items.stream()
-                .map(i -> new StockChange(i.getVariantId(), i.getQuantity()))
-                .toList();
+        List<StockChange> changes = stockChanges(items);
         reserve(changes);
         reserved.addAll(changes);
 
@@ -110,25 +115,24 @@ public class OrderService {
     private OrderDto changeStatus(Supplier<Order> lookup, OrderStatus next) {
         Order order = tx.execute(status -> {
             Order o = lookup.get();
-            // validates the transition; @Version makes concurrent changes fail
-            o.changeStatus(next);
+            o.changeStatus(next);   // validates the transition; @Version makes concurrent changes fail
             return o;
         });
 
         // reached exactly once per order, thanks to the transition rules
         if (next == OrderStatus.CANCELLED) {
-            release(order.getItems().stream().map(i -> new StockChange(i.getVariantId(), i.getQuantity())).toList());
+            release(stockChanges(order.getItems()));
         }
 
         log.info("Order {} is now {}", order.getOrderNumber(), order.getStatus());
-        return mapper.toDto(order);
+        return OrderDto.from(order);
     }
 
     private void reserve(List<StockChange> changes) {
         try {
             productClient.reserve(changes);
         } catch (FeignException.Conflict e) {
-            throw new ConflictException("Some items are out of stock");
+            throw ApiException.conflict("Some items are out of stock");
         }
     }
 
@@ -140,7 +144,15 @@ public class OrderService {
         }
     }
 
-    private Order findOwned(Long userId, UUID id) {
-        return repository.findWithItemsByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Order not found: " + id));
+    private static List<StockChange> stockChanges(List<OrderItem> items) {
+        return items.stream().map(i -> new StockChange(i.getVariantId(), i.getQuantity())).toList();
+    }
+
+    private static Pageable pageable(int page) {
+        return PageRequest.of(page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt"));
+    }
+
+    private static ApiException notFound(UUID id) {
+        return ApiException.notFound("Order not found: " + id);
     }
 }

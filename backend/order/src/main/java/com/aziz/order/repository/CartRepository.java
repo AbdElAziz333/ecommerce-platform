@@ -16,8 +16,7 @@ public interface CartRepository extends JpaRepository<Cart, Long> {
     Optional<Cart> findByGuestId(String guestId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select c from Cart c where c.userId = :userId")
-    Optional<Cart> findByUserIdForUpdate(@Param("userId") Long userId);
+    Optional<Cart> findForUpdateByUserId(Long userId);   // "ForUpdate" is just a label for Spring Data
 
     @Modifying
     @Query("delete from Cart c where c.guestId is not null and c.updatedAt < :cutoff")

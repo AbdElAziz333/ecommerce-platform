@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/carts")
+@RequestMapping("/api/v1/cart")
 @RequiredArgsConstructor
 public class CartController {
     private final CartService service;
@@ -32,7 +32,8 @@ public class CartController {
     }
 
     @PatchMapping("/items/{variantId}")
-    public ApiResponse<CartDto> updateQuantity(CartOwner owner, @PathVariable Long variantId, @RequestBody @Valid UpdateQuantityRequest request) {
+    public ApiResponse<CartDto> updateQuantity(CartOwner owner, @PathVariable Long variantId,
+                                               @RequestBody @Valid UpdateQuantityRequest request) {
         return ApiResponse.ok(service.updateQuantity(owner, variantId, request.quantity()));
     }
 
@@ -41,7 +42,6 @@ public class CartController {
         return ApiResponse.ok(service.removeItem(owner, variantId));
     }
 
-    // TODO: should be called after login
     @PostMapping("/merge")
     public ApiResponse<CartDto> merge(CartOwner owner) {
         return ApiResponse.ok(service.mergeGuestCart(owner));

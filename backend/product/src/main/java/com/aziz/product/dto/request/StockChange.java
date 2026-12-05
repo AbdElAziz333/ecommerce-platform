@@ -1,7 +1,6 @@
 package com.aziz.product.dto.request;
 
-public record StockChange(Long variantId, int quantity) {
-    public StockChange {
-        if (variantId == null || quantity < 1) throw new IllegalArgumentException("Invalid stock change");
-    }
-}
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
+public record StockChange(@NotNull Long variantId, @Min(1) int quantity) {}

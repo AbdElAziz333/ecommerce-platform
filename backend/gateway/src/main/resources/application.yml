@@ -1,52 +1,58 @@
 spring:
-  application:
-    name: gateway
+  application.name: gateway
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/${POSTGRES_DB:auth}
+    username: ${POSTGRES_USER:aziz}
+    password: ${POSTGRES_PASSWORD:aziz333}
+  data.redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      password: ${REDIS_PASSWORD:aziz333}
+      timeout: 2000ms
   jpa:
     open-in-view: false
-    hibernate:
-      ddl-auto: none
+    hibernate.ddl-auto: none
   flyway:
     enabled: true
-    locations: classpath:db/migration
-    baseline-on-migrate: true
     clean-disabled: true
+  cloud.gateway.server.webmvc.routes:
+    - id: product
+      uri: lb://product
+      predicates:
+        - Path=/api/v1/products/**,/api/v1/admin/products/**,/media/**
+
+    - id: order
+      uri: lb://order
+      predicates:
+        - Path=/api/v1/orders/**,/api/v1/admin/orders/**,/api/v1/cart/**
+
+eureka.client:
+    serviceUrl.defaultZone: http://${EUREKA_HOST:localhost}:8080/eureka/
 
 management:
-  tracing:
-    sampling:
-      probability: 1.0
-  endpoint:
-    health:
-      probes:
-        enabled: true
-      show-details: always
-  endpoints:
-    web:
-      exposure:
-        include: health, info, metrics
+  endpoint.health:
+    probes.enabled: true
+    show-details: when-authorized
+    roles: ADMIN
+  endpoints.web.exposure.include: health, info, metrics
 
 logging:
-  level:
-    root: INFO
-    com.aziz.gateway: DEBUG
-  pattern:
-    console: "%d{HH:mm:ss} %-5level [%thread] %logger{36} - %msg%n"
+  level.com.aziz.gateway: ${LOG_LEVEL:INFO}
+  pattern.console: "%d{HH:mm:ss} %-5level [%thread] %logger{36} - %msg%n"
 
-server:
-  port: ${APP_PORT:8081}
+server.port: ${APP_PORT:8081}
+cors.allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
 
 jwt:
-  secret: ${JWT_SECRET} # required, at least 32 chars
-  access-token:
-    cookie-name: access_token
-    ttl: 15m
-    secured: true
-  refresh-token:
-    cookie-name: refresh_token
-    ttl: 15d
-    secured: true
+  secret: ${JWT_SECRET:azizazizazizazizazizazizazizaziz} # required, at least 32 chars
+  access-token: { cookie-name: access_token,  ttl: 15m, secured: "${COOKIE_SECURE:true}" }
+  refresh-token: { cookie-name: refresh_token, ttl: 15d, secured: "${COOKIE_SECURE:true}" }
 
 session:
   cookie: sessionId
   max-age: 90d
-  secure: true
+  secure: ${COOKIE_SECURE:true}
+
+admin:
+  email: ${ADMIN_EMAIL:abdelaiz333@gmail.com}
+  password: ${ADMIN_PASSWORD:abdelaiz333}

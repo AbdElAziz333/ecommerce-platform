@@ -1,68 +1,47 @@
 package com.aziz.gateway.controller;
 
 import com.aziz.gateway.dto.request.UpdatePasswordRequest;
-import com.aziz.gateway.dto.response.CurrentUserDto;
 import com.aziz.gateway.dto.response.UserDto;
 import com.aziz.gateway.dto.request.UpdateUserRequest;
 import com.aziz.gateway.service.AuthCookieService;
+import com.aziz.gateway.service.AuthService;
 import com.aziz.gateway.service.UserService;
 import com.aziz.gateway.util.ApiResponse;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
-@RequestMapping("/api/v1/users")
+@RequestMapping("/api/v1/users/current")
 @RequiredArgsConstructor
 public class UserController {
     private final UserService service;
-    private final AuthCookieService cookieService;
+    private final AuthService authService;
+    private final AuthCookieService cookies;
 
-    // ---- current user ----
-
-    @GetMapping("/current")
-    public ApiResponse<CurrentUserDto> getCurrentUser(@AuthenticationPrincipal Long userId) {
-        return ApiResponse.ok(service.getCurrentUser(userId));
+    @GetMapping
+    public ApiResponse<UserDto> getCurrentUser(@AuthenticationPrincipal Long userId) {
+        return ApiResponse.ok(service.getUser(userId));
     }
 
-    @PatchMapping("/current")
-    public ApiResponse<UserDto> updateCurrentUser(@AuthenticationPrincipal Long userId, @RequestBody @Valid UpdateUserRequest request) {
+    @PatchMapping
+    public ApiResponse<UserDto> updateCurrentUser(@AuthenticationPrincipal Long userId,
+                                                  @RequestBody @Valid UpdateUserRequest request) {
         return ApiResponse.ok(service.updateUser(userId, request));
     }
 
-    @PutMapping("/current/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updatePassword(@AuthenticationPrincipal Long userId, @RequestBody @Valid UpdatePasswordRequest request) {
-        service.changePassword(userId, request);
+    @PutMapping("/password")
+    public ResponseEntity<Void> updatePassword(@AuthenticationPrincipal Long userId,
+                                               @RequestBody @Valid UpdatePasswordRequest r) {
+        service.changePassword(userId, r);
+        return cookies.signedIn(authService.startSession(userId));
     }
 
-    @DeleteMapping("/current")
+    @DeleteMapping
     public ResponseEntity<Void> deleteCurrentUser(@AuthenticationPrincipal Long userId) {
         service.deleteUser(userId);
-        return ResponseEntity.noContent().headers(cookieService.clearHeaders()).build();
-    }
-
-    // ---- admin only ----
-
-    @GetMapping
-    public ApiResponse<List<UserDto>> getUsers(@RequestParam(defaultValue = "0") @Min(0) int page) {
-        return ApiResponse.ok(service.getUsers(page));
-    }
-
-    @GetMapping("/{id}")
-    public ApiResponse<UserDto> getUserById(@PathVariable Long id) {
-        return ApiResponse.ok(service.getUserById(id));
-    }
-
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteUser(@PathVariable Long id) {
-        service.deleteUser(id);
+        return cookies.signedOut();
     }
 }

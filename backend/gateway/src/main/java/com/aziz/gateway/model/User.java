@@ -1,22 +1,18 @@
 package com.aziz.gateway.model;
 
+import com.aziz.gateway.util.enums.Language;
+import com.aziz.gateway.util.enums.Role;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import java.time.Instant;
+import java.util.Locale;
+import java.util.Objects;
 
 @Getter
-@Setter
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "users")
-@EntityListeners(AuditingEntityListener.class)
-public class User {
+public class User extends Auditable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -36,19 +32,47 @@ public class User {
     @Column(nullable = false, length = 20)
     private String phoneNumber;
 
-    // ROLE_USER, ROLE_VENDOR, ROLE_ADMIN
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String role;
+    private Role role;
 
-    // ARABIC, ENGLISH, RUSSIAN, FRENCH
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String preferredLanguage;
+    private Language preferredLanguage;
 
-    @CreatedDate
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt;
+    public static User register(String firstName, String lastName, String email,
+                                String passwordHash, String phoneNumber) {
+        User u = new User();
+        u.firstName = firstName;
+        u.lastName = lastName;
+        u.email = normalizeEmail(email);
+        u.password = passwordHash;
+        u.phoneNumber = phoneNumber;
+        u.role = Role.CUSTOMER;
+        u.preferredLanguage = Language.ARABIC;
+        return u;
+    }
 
-    @LastModifiedDate
-    @Column(nullable = false)
-    private Instant updatedAt;
+    public static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public void updateProfile(String firstName, String lastName, String phoneNumber, Language language) {
+        this.firstName = Objects.requireNonNullElse(firstName, this.firstName);
+        this.lastName = Objects.requireNonNullElse(lastName, this.lastName);
+        this.phoneNumber = Objects.requireNonNullElse(phoneNumber, this.phoneNumber);
+        this.preferredLanguage = Objects.requireNonNullElse(language, this.preferredLanguage);
+    }
+
+    public void changePassword(String passwordHash) {
+        this.password = passwordHash;
+    }
+
+    public void makeAdmin() {
+        this.role = Role.ADMIN;
+    }
+
+    public boolean isAdmin() {
+        return role == Role.ADMIN;
+    }
 }

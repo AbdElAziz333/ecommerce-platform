@@ -3,13 +3,10 @@ package com.aziz.gateway.service;
 import com.aziz.gateway.dto.request.CreateAddressRequest;
 import com.aziz.gateway.dto.request.UpdateAddressRequest;
 import com.aziz.gateway.dto.response.AddressDto;
-import com.aziz.gateway.mapper.AddressMapper;
 import com.aziz.gateway.model.Address;
-import com.aziz.gateway.model.User;
 import com.aziz.gateway.repository.AddressRepository;
-import com.aziz.gateway.util.exceptions.BadRequestException;
-import com.aziz.gateway.util.exceptions.NotFoundException;
-import jakarta.persistence.EntityManager;
+import com.aziz.gateway.repository.UserRepository;
+import com.aziz.gateway.util.exceptions.ApiException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,74 +18,68 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class AddressService {
-    private final AddressRepository repository;
-    private final AddressMapper mapper;
-    private final EntityManager entityManager;
-
     private static final int MAX_ADDRESSES = 10;
+
+    private final AddressRepository repository;
+    private final UserRepository users;
 
     @Transactional(readOnly = true)
     public List<AddressDto> getAddresses(Long userId) {
         return repository.findAllByUserIdOrderByDefaultShippingDescCreatedAtAsc(userId)
-                .stream().map(mapper::toDto).toList();
+                .stream().map(AddressDto::from).toList();
     }
 
     @Transactional(readOnly = true)
     public AddressDto getAddressById(Long userId, Long id) {
-        return mapper.toDto(findOwned(userId, id));
+        return AddressDto.from(findOwned(userId, id));
     }
 
     @Transactional
-    public AddressDto createAddress(Long userId, CreateAddressRequest request) {
+    public AddressDto createAddress(Long userId, CreateAddressRequest r) {
         long count = repository.countByUserId(userId);
         if (count >= MAX_ADDRESSES) {
-            throw new BadRequestException("Maximum of " + MAX_ADDRESSES + " addresses reached");
+            throw ApiException.badRequest("Maximum of " + MAX_ADDRESSES + " addresses reached");
         }
 
-        // the first address is always the default
-        boolean makeDefault = request.defaultShipping() || count == 0;
-        if (makeDefault) {
-            repository.clearDefaultShipping(userId);
-        }
+        boolean makeDefault = r.defaultShipping() || count == 0;   // the first address is always the default
+        if (makeDefault) repository.clearDefaultShipping(userId);
 
-        Address address = mapper.toEntity(request);
-        address.setUser(entityManager.getReference(User.class, userId)); // no DB query
-        address.setDefaultShipping(makeDefault);
-        repository.save(address);
+        Address address = repository.save(new Address(users.getReferenceById(userId), r.label(),
+                r.streetLine(), r.city(), r.state(), r.postalCode(), makeDefault));
 
         log.info("Address {} created for user {}", address.getId(), userId);
-        return mapper.toDto(address);
+        return AddressDto.from(address);
     }
 
     @Transactional
-    public AddressDto updateAddress(Long userId, Long id, UpdateAddressRequest request) {
+    public AddressDto updateAddress(Long userId, Long id, UpdateAddressRequest r) {
         Address address = findOwned(userId, id);
-        mapper.updateEntity(address, request);
+        address.update(r.label(), r.streetLine(), r.city(), r.state(), r.postalCode());
 
-        // PATCH can only make an address the default; to change the default, set another one to true
-        if (Boolean.TRUE.equals(request.defaultShipping())) {
+        // PATCH can only make an address the default; to change it, set another one to true
+        if (Boolean.TRUE.equals(r.defaultShipping())) {
             repository.clearOtherDefaults(userId, id);
-            address.setDefaultShipping(true);
+            address.markDefault();
         }
-        return mapper.toDto(address);
+
+        return AddressDto.from(address);
     }
 
     @Transactional
     public void deleteAddress(Long userId, Long id) {
         Address address = findOwned(userId, id);
-        boolean wasDefault = address.getDefaultShipping();
         repository.delete(address);
 
-        // promote the oldest remaining address so the user still has a default
-        if (wasDefault) {
+        if (address.getDefaultShipping()) {
             repository.findFirstByUserIdAndIdNotOrderByCreatedAtAsc(userId, id)
-                    .ifPresent(a -> a.setDefaultShipping(true));
+                    .ifPresent(Address::markDefault);
         }
+
         log.info("Address {} deleted for user {}", id, userId);
     }
 
     private Address findOwned(Long userId, Long id) {
         return repository.findByIdAndUserId(id, userId)
-                .orElseThrow(() -> new NotFoundException("Address not found: " + id));
+                .orElseThrow(() -> ApiException.notFound("Address not found: " + id));
     }
 }

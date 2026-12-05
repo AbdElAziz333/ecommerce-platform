@@ -1,36 +1,35 @@
 spring:
-  application:
-    name: order
+  application.name: order
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/${POSTGRES_DB:orders}
+    username: ${POSTGRES_USER:aziz}
+    password: ${POSTGRES_PASSWORD:aziz333}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      password: ${REDIS_PASSWORD:aziz333}
+      timeout: 2000ms
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: none
   flyway:
     enabled: true
-    locations: classpath:db/migration
-    baseline-on-migrate: true
     clean-disabled: true
 
+eureka.client.serviceUrl.defaultZone: http://${EUREKA_HOST:localhost}:8080/eureka/
+
 management:
-  tracing:
-    sampling:
-      probability: 1.0
-  endpoint:
-    health:
-      probes:
-        enabled: true
-      show-details: always
-  endpoints:
-    web:
-      exposure:
-        include: health, info, metrics
+  endpoint.health:
+    probes.enabled: true
+    show-details: when-authorized
+    roles: ADMIN
+  endpoints.web.exposure.include: health, info, metrics
 
 logging:
-  level:
-    root: INFO
-    com.aziz.order: DEBUG
-  pattern:
-    console: "%d{HH:mm:ss} %-5level [%thread] %logger{36} - %msg%n"
+  level.com.aziz.order: ${LOG_LEVEL:INFO}
+  pattern.console: "%d{HH:mm:ss} %-5level [%thread] %logger{36} - %msg%n"
 
 server:
   port: ${APP_PORT:8083}

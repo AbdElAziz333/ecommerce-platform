@@ -1,7 +1,6 @@
 package com.aziz.gateway.security;
 
 import com.aziz.gateway.config.SessionProperties;
-import com.aziz.gateway.dto.request.TrustedHeadersRequest;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -10,7 +9,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -34,8 +32,10 @@ public class GatewayHeadersFilter extends OncePerRequestFilter {
         Map<String, String> trusted = new HashMap<>();
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean authenticated = auth != null && auth.isAuthenticated()
-                && !(auth instanceof AnonymousAuthenticationToken);
+//        boolean authenticated = auth != null && auth.isAuthenticated()
+//                && !(auth instanceof AnonymousAuthenticationToken);
+
+        boolean authenticated = auth != null && auth.isAuthenticated();
 
         if (authenticated) {
             trusted.put(USER_ID, String.valueOf(auth.getPrincipal()));

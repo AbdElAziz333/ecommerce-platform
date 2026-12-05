@@ -1,15 +1,13 @@
 package com.aziz.order.model;
 
-import com.aziz.order.util.exception.NotFoundException;
+import com.aziz.order.util.exception.ApiException;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -60,7 +58,8 @@ public class Cart {
             removeItem(variantId);
             return;
         }
-        find(variantId).orElseThrow(() -> new NotFoundException("Item not in cart"))
+
+        find(variantId).orElseThrow(() -> ApiException.notFound("Item not in cart"))
                 .setQuantity(cap(quantity));
         touch();
     }

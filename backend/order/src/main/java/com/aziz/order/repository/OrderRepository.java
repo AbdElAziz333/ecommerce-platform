@@ -1,6 +1,7 @@
 package com.aziz.order.repository;
 
 import com.aziz.order.model.Order;
+import com.aziz.order.util.enums.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -11,10 +12,11 @@ import java.util.UUID;
 
 public interface OrderRepository extends JpaRepository<Order, UUID> {
     Page<Order> findByUserId(Long userId, Pageable pageable);
+    Page<Order> findByStatus(OrderStatus status, Pageable pageable);
+
+    @Override @EntityGraph(attributePaths = "items")
+    Optional<Order> findById(UUID id);
 
     @EntityGraph(attributePaths = "items")
-    Optional<Order> findWithItemsById(UUID id);
-
-    @EntityGraph(attributePaths = "items")
-    Optional<Order> findWithItemsByIdAndUserId(UUID id, Long userId);
+    Optional<Order> findByIdAndUserId(UUID id, Long userId);
 }
