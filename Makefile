@@ -11,16 +11,16 @@ gradle_build_order:
 
 # Run Locally
 
-run_discovery_local:
+run_discovery:
 	cd backend && ./gradlew :discovery:bootRun --args='--spring.profiles.active=local' --console=plain
-run_gateway_local:
+run_gateway:
 	cd backend && ./gradlew :gateway:bootRun --args='--spring.profiles.active=local' --console=plain
-run_product_local:
+run_product:
 	cd backend && ./gradlew :product:bootRun --args='--spring.profiles.active=local' --console=plain
-run_order_local:
+run_order:
 	cd backend && ./gradlew :order:bootRun --args='--spring.profiles.active=local' --console=plain
 
-run_apps_local: run_discovery_local run_gateway_local run_product_local run_order_local
+run_apps: run_discovery run_gateway run_product run_order
 
 # Run Tests
 
@@ -37,59 +37,63 @@ run_apps_test: run_discovery_test run_gateway_test run_product_test run_order_te
 
 # npm
 
-npm_run_local:
-	npm run dev
+run_npm:
+	cd frontend && npm run dev
 
 # Docker Build
 
 docker_build_discovery:
-	docker compose -f backend/docker-compose.yaml build discovery
+	docker compose -f docker-compose.yaml build discovery
 
 docker_build_product:
-	docker compose -f backend/docker-compose.yaml build product
+	docker compose -f docker-compose.yaml build product
 
 docker_build_order:
-	docker compose -f backend/docker-compose.yaml build order
+	docker compose -f docker-compose.yaml build order
 
 docker_build_gateway:
-	docker compose -f backend/docker-compose.yaml build gateway
+	docker compose -f docker-compose.yaml build gateway
 
-docker_build_all: docker_build_discovery docker_build_product docker_build_order docker_build_gateway
-docker_build_k8s: docker_build_gateway docker_build_product docker_build_order
+docker_build_frontend:
+	docker compose -f docker-compose.yaml build frontend
 
-# Docker Run
-
-docker_run_dbs_local:
-	docker compose -f backend/docker-compose.local.yaml --profile database up
-
-docker_run_all_local:
-	docker compose -f backend/docker-compose.local.yaml --profile all up
-
-docker_down_dbs_local:
-	docker compose -f backend/docker-compose.local.yaml --profile database down -v
-
-docker_down_all_local:
-	docker compose -f backend/docker-compose.local.yaml --profile all down -v
+docker_build_all: docker_build_discovery docker_build_product docker_build_order docker_build_gateway docker_build_frontend
+docker_build_k8s: docker_build_gateway docker_build_product docker_build_order docker_build_frontend
 
 # Docker Run
+
+docker_run_discovery:
+	docker compose -f docker-compose.yaml up discovery
+
+docker_run_product:
+	docker compose -f docker-compose.yaml up product
+
+docker_run_order:
+	docker compose -f docker-compose.yaml up order
+
+docker_run_gateway:
+	docker compose -f docker-compose.yaml up gateway
+
+docker_run_frontend:
+	docker compose -f docker-compose.yaml up frontend
 
 docker_run_apps:
-	docker compose -f backend/docker-compose.yaml --profile app up
+	docker compose -f docker-compose.yaml --profile app up
 
 docker_run_dbs:
-	docker compose -f backend/docker-compose.yaml --profile database up
+	docker compose -f docker-compose.yaml --profile database up
 
 docker_run_all:
-	docker compose -f backend/docker-compose.yaml --profile all up
+	docker compose -f docker-compose.yaml --profile all up
 
 docker_apps_down:
-	docker compose -f backend/docker-compose.yaml --profile app down -v
+	docker compose -f docker-compose.yaml --profile app down -v
 
-docker_dbs_down:
-	docker compose -f backend/docker-compose.yaml --profile db down -v
+docker_down_dbs:
+	docker compose -f docker-compose.yaml --profile database down -v
 
-docker_all_down:
-	docker compose -f backend/docker-compose.yaml --profile all down -v
+docker_down_all:
+	docker compose -f docker-compose.yaml --profile all down -v
 
 # Docker Push
 

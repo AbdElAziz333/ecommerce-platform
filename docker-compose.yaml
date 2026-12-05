@@ -21,7 +21,7 @@ services:
   discovery:
     image: abdelaziz333/ecommerce-discovery:0.0.1
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
       args:
         APP_NAME: discovery
@@ -30,7 +30,8 @@ services:
       - "${DISCOVERY_PORT}:${DISCOVERY_PORT}"
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      PORT: ${DISCOVERY_PORT}
+      APP_PORT: ${DISCOVERY_PORT}
+      EUREKA_HOST: discovery
     <<: *common-service
     healthcheck:
       test: [ "CMD-SHELL", "wget -qO- http://localhost:${DISCOVERY_PORT}/actuator/health" ]
@@ -42,7 +43,7 @@ services:
   gateway:
     image: abdelaziz333/ecommerce-gateway:0.0.1
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
       args:
         APP_NAME: gateway
@@ -52,9 +53,13 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       APP_PORT: ${GATEWAY_PORT}
+      CORS_ORIGINS: http://localhost:5173
+      EUREKA_HOST: discovery
+      POSTGRES_HOST: postgres
       POSTGRES_DB: auth
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
     <<: *common-service
@@ -64,14 +69,11 @@ services:
     profiles:
       - app
       - all
-    depends_on:
-      discovery:
-        condition: service_healthy
 
   product:
     image: abdelaziz333/ecommerce-product:0.0.1
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
       args:
         APP_NAME: product
@@ -81,6 +83,8 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       APP_PORT: ${PRODUCT_PORT}
+      EUREKA_HOST: discovery
+      POSTGRES_HOST: postgres
       POSTGRES_DB: product
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -91,16 +95,16 @@ services:
     profiles:
       - app
       - all
-    depends_on:
-      discovery:
-        condition: service_healthy
-      gateway:
-        condition: service_healthy
+#    depends_on:
+#      discovery:
+#        condition: service_healthy
+#      gateway:
+#        condition: service_healthy
 
   order:
     image: abdelaziz333/ecommerce-order:0.0.1
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
       args:
         APP_NAME: order
@@ -110,9 +114,12 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       APP_PORT: ${ORDER_PORT}
+      EUREKA_HOST: discovery
+      POSTGRES_HOST: postgres
       POSTGRES_DB: orders
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD}
     <<: *common-service
     healthcheck:
@@ -121,19 +128,33 @@ services:
     profiles:
       - app
       - all
-    depends_on:
-      discovery:
-        condition: service_healthy
-      gateway:
-        condition: service_healthy
+
+  frontend:
+    image: abdelaziz333/ecommerce-frontend:0.0.1
+    ports:
+      - "5173:80"
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_GATEWAY_URL: http://localhost:${GATEWAY_PORT}
+    restart: unless-stopped
+    networks:
+      - ecommerce-net
+    profiles:
+      - all
+      - app
+      - frontend
 
   postgres:
     image: postgres:16-alpine
+    ports:
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql
+      - ./backend/infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_DATABASE: postgres
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     <<: *common-service
@@ -141,11 +162,13 @@ services:
       test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
       <<: *database-healthcheck
     profiles:
-      - database
       - all
+      - database
 
   redis:
     image: redis:8.6.2-alpine
+    ports:
+      - "6379:6379"
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       REDISCLI_AUTH: ${REDIS_PASSWORD}
@@ -160,8 +183,8 @@ services:
       test: ["CMD-SHELL", "redis-cli --no-auth-warning PING | grep -q PONG"]
       <<: *database-healthcheck
     profiles:
-      - database
       - all
+      - database
 
 volumes:
   postgres_data:

@@ -1,6 +1,6 @@
 # Ecommerce Web Platform
 
-A simple e-commerce web platform written in spring boot.
+A single-tenant e-commerce platform written in spring boot.
 
 # Project Structure
 

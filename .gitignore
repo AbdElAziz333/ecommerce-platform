@@ -37,11 +37,33 @@ out/
 .vscode/
 secrets/
 .gradle/
-backend/.env
-infra/vault/data/
-infra/vault/logs/
-/notification-service/src/main/resources/secure-connect.zip
-infra/redis/*
 
-secret.yml
-gitops/k8s/base/*/secret.env
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# env file
+*.env
+*.env.*
+.env
+.env.*
