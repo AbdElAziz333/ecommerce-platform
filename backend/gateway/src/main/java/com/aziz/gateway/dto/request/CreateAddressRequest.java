@@ -11,11 +11,14 @@ public record CreateAddressRequest(
         @NotNull City city,
         @NotBlank @Size(max = 100) String state,
         @NotBlank @Size(max = 20) String postalCode,
-        boolean defaultShipping
+        Boolean defaultShipping
 ) {
     public CreateAddressRequest {
         if (label == null || label.isBlank()) {
             label = "Home";
+        }
+        if (defaultShipping == null) {
+            defaultShipping = false;
         }
     }
 }
