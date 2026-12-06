@@ -46,6 +46,18 @@ test_order:
 
 test_apps: test_discovery test_gateway test_product test_order
 
+k6_gateway:
+	k6 run backend/perf/gateway.js
+
+k6_product:
+	k6 run backend/perf/product.js
+
+k6_order:
+	k6 run backend/perf/order.js
+
+run_k6: k6_gateway k6_product k6_order
+
+
 # npm
 
 run_npm:
