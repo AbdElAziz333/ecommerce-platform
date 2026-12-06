@@ -19,7 +19,7 @@ x-database-healthcheck: &database-healthcheck
 
 services:
   discovery:
-    image: abdelaziz333/ecommerce-discovery:0.0.1
+    image: abdelaziz333/ecommerce-discovery:${IMAGE_TAG:-latest}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -41,7 +41,7 @@ services:
       - all
 
   gateway:
-    image: abdelaziz333/ecommerce-gateway:0.0.1
+    image: abdelaziz333/ecommerce-gateway:${IMAGE_TAG:-latest}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -71,7 +71,7 @@ services:
       - all
 
   product:
-    image: abdelaziz333/ecommerce-product:0.0.1
+    image: abdelaziz333/ecommerce-product:${IMAGE_TAG:-latest}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -95,14 +95,9 @@ services:
     profiles:
       - app
       - all
-#    depends_on:
-#      discovery:
-#        condition: service_healthy
-#      gateway:
-#        condition: service_healthy
 
   order:
-    image: abdelaziz333/ecommerce-order:0.0.1
+    image: abdelaziz333/ecommerce-order:${IMAGE_TAG:-latest}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -130,7 +125,7 @@ services:
       - all
 
   frontend:
-    image: abdelaziz333/ecommerce-frontend:0.0.1
+    image: abdelaziz333/ecommerce-frontend:${IMAGE_TAG:-latest}
     ports:
       - "5173:80"
     build:
