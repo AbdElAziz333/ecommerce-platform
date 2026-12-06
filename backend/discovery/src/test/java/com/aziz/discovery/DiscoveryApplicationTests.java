@@ -1,13 +1,15 @@
 package com.aziz.discovery;
 
-//import org.junit.jupiter.api.Test;
+
 //import org.springframework.boot.test.context.SpringBootTest;
 
+import org.junit.jupiter.api.Test;
+
 //@SpringBootTest
-//class ApiGatewayApplicationTests {
-//
-//	@Test
-//	void contextLoads() {
-//	}
-//
-//}
+class DiscoveryApplicationTests {
+
+	@Test
+	void contextLoads() {
+	}
+
+}
