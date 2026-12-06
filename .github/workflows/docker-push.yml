@@ -1,0 +1,63 @@
+name: Build & Push to Docker Hub
+
+on:
+  workflow_run:
+    workflows: ["Java CI Tests"]
+    types: [completed]
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    name: Build & Push to Docker Hub
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: "temurin"
+          cache: "gradle"
+          cache-dependency-path: |
+            backend/gradle/wrapper/gradle-wrapper.properties
+            backend/**/*.gradle*
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x backend/gradlew
+
+      - name: Build Spring Boot artifacts
+        run: make build_apps
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build images with Docker Compose
+        env:
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+        run: make docker_build_all
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Tag and push images
+        run: |
+          SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
+
+          for svc in discovery gateway product order frontend; do
+            docker tag "abdelaziz333/ecommerce-${svc}:${SHA}" "abdelaziz333/ecommerce-${svc}:latest"
+            docker push "abdelaziz333/ecommerce-${svc}:${SHA}"
+            docker push "abdelaziz333/ecommerce-${svc}:latest"
+          done
