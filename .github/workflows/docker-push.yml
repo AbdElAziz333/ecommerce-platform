@@ -38,9 +38,18 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Ensure Docker network exists
+        run: docker network create ecommerce-net || true
+
       - name: Build images with Docker Compose
         env:
           IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+          DISCOVERY_PORT: ${{ vars.DISCOVERY_PORT }}
+          GATEWAY_PORT: ${{ vars.GATEWAY_PORT }}
+          PRODUCT_PORT: ${{ vars.PRODUCT_PORT }}
+          ORDER_PORT: ${{ vars.ORDER_PORT }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          POSTGRES_DB: ${{ vars.POSTGRES_DB || 'postgres' }}
           POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
