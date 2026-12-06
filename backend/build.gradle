@@ -54,8 +54,24 @@ subprojects {
         }
     }
 
-    tasks.named('test') {
+    tasks.withType(Test).configureEach {
         useJUnitPlatform()
+        failOnNoDiscoveredTests = true
+        systemProperty 'spring.profiles.active', System.getProperty('spring.profiles.active', 'test')
+
+        testLogging {
+            events 'passed', 'skipped', 'failed'
+            exceptionFormat = 'short'
+        }
+
+        afterSuite { desc, result ->
+            if (desc.parent == null) {
+                println "\nResults: ${result.resultType} (${result.testCount} tests, " +
+                        "${result.successfulTestCount} passed, " +
+                        "${result.failedTestCount} failed, " +
+                        "${result.skippedTestCount} skipped)"
+            }
+        }
     }
 
     idea {

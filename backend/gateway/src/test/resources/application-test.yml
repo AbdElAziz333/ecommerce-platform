@@ -1,0 +1,26 @@
+jwt:
+  secret: test-secret-test-secret-test-secret-1234
+  access-token:
+    cookie-name: access_token
+    ttl: 15m
+    secured: false
+  refresh-token:
+    cookie-name: refresh_token
+    ttl: 7d
+    secured: false
+
+session:
+  cookie: session_id
+  max-age: 7d
+  secure: false
+
+cors:
+  allowed-origins: http://localhost:3000
+
+admin:
+  email: abdelaziz333@gmail.com
+  password: abdelaziz333
+
+spring:
+  jpa.hibernate.ddl-auto: create-drop
+  flyway.enabled: false

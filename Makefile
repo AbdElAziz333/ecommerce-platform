@@ -1,39 +1,50 @@
 # Gradle
 
-gradle_build_discovery:
-	cd backend && ./gradlew :discovery:bootRun --args='--spring.profiles.active=local' --console=plain
-gradle_build_gateway:
-	cd backend && ./gradlew :gateway:bootRun --args='--spring.profiles.active=local' --console=plain
-gradle_build_product:
-	cd backend && ./gradlew :product:bootRun --args='--spring.profiles.active=local' --console=plain
-gradle_build_order:
-	cd backend && ./gradlew :order:bootRun --args='--spring.profiles.active=local' --console=plain
+# Build
+
+build_discovery:
+	cd backend && ./gradlew :discovery:build --console=plain
+
+build_gateway:
+	cd backend && ./gradlew :gateway:build --console=plain
+
+build_product:
+	cd backend && ./gradlew :product:build --console=plain
+
+build_order:
+	cd backend && ./gradlew :order:build --console=plain
+
+build_apps: build_discovery build_gateway build_product build_order
 
 # Run Locally
 
 run_discovery:
 	cd backend && ./gradlew :discovery:bootRun --args='--spring.profiles.active=local' --console=plain
+
 run_gateway:
 	cd backend && ./gradlew :gateway:bootRun --args='--spring.profiles.active=local' --console=plain
+
 run_product:
 	cd backend && ./gradlew :product:bootRun --args='--spring.profiles.active=local' --console=plain
+
 run_order:
 	cd backend && ./gradlew :order:bootRun --args='--spring.profiles.active=local' --console=plain
 
-run_apps: run_discovery run_gateway run_product run_order
-
 # Run Tests
 
-run_discovery_test:
-	cd backend && ./gradlew :discovery:test --args='--spring.profiles.active=test' --console=plain
-run_product_test:
-	cd backend && ./gradlew :product:test --args='--spring.profiles.active=test' --console=plain
-run_order_test:
-	cd backend && ./gradlew :order:test --args='--spring.profiles.active=test' --console=plain
-run_gateway_test:
-	cd backend && ./gradlew :gateway:test --args='--spring.profiles.active=test' --console=plain
+test_discovery:
+	cd backend && ./gradlew :discovery:test -Dspring.profiles.active=test --console=plain
 
-run_apps_test: run_discovery_test run_gateway_test run_product_test run_order_test
+test_gateway:
+	cd backend && ./gradlew :gateway:test -Dspring.profiles.active=test --console=plain
+
+test_product:
+	cd backend && ./gradlew :product:test -Dspring.profiles.active=test --console=plain
+
+test_order:
+	cd backend && ./gradlew :order:test -Dspring.profiles.active=test --console=plain
+
+test_apps: test_discovery test_gateway test_product test_order
 
 # npm
 
