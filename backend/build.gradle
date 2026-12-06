@@ -55,8 +55,9 @@ subprojects {
     }
 
     tasks.withType(Test).configureEach {
-        useJUnitPlatform()
-        failOnNoDiscoveredTests = true
+        useJUnitPlatform {
+            failOnNoDiscoveredTests = true
+        }
         systemProperty 'spring.profiles.active', System.getProperty('spring.profiles.active', 'test')
 
         testLogging {
