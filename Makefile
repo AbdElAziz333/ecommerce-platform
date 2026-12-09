@@ -80,6 +80,7 @@ docker_build_gateway:
 docker_build_frontend:
 	docker compose -f docker-compose.yaml build frontend
 
+docker_build_backend: docker_build_discovery docker_build_product docker_build_order docker_build_gateway
 docker_build_all: docker_build_discovery docker_build_product docker_build_order docker_build_gateway docker_build_frontend
 docker_build_k8s: docker_build_gateway docker_build_product docker_build_order docker_build_frontend
 
