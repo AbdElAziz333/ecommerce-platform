@@ -2,6 +2,10 @@
 
 A single-tenant microservices e-commerce platform built with **Java / Spring Boot** on the backend and **ReactJS** on the frontend.
 
+## Demo
+
+https://github.com/user-attachments/assets/f3fd5776-262f-44ba-8548-0a3afb7f1b79
+
 ## Key Highlights & Architecture
 
 * **Microservices Ecosystem:** Architected a single-tenant microservices setup (`discovery`, `gateway`, `product`, `order`) using **Spring Cloud Gateway** and **Eureka** for routing, service discovery, and RESTful inter-service communication.
@@ -141,6 +145,3 @@ make k6_order
 ## CI/CD (GitHub Actions)
 
 Workflows under `.github/workflows` handle automated builds, tests, and Docker image workflows on pushes and pull requests.
-## Demo
-
-<!-- Paste your GitHub-uploaded video URL (https://github.com/user-attachments/assets/...) or YouTube thumbnail link below -->
