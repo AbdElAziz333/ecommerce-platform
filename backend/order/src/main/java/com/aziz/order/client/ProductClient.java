@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-@FeignClient(name = "product", path = "/internal/variants")
+@FeignClient(name = "product", url = "${clients.product.url}", path = "/internal/variants")
 public interface ProductClient {
     @GetMapping
     List<VariantInfo> findVariants(@RequestParam("ids") List<Long> ids);

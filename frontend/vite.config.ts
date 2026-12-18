@@ -5,5 +5,5 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   // image URLs are relative (/media/products/1/abc.jpg), so the dev server must forward them like /api
-  server: { proxy: { "/media": "http://localhost:8081" } }
+  server: { proxy: { "/media": "http://localhost:8080" } }
 })

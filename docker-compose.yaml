@@ -18,28 +18,6 @@ x-database-healthcheck: &database-healthcheck
   start_period: 60s
 
 services:
-  discovery:
-    image: abdelaziz333/ecommerce-discovery:${IMAGE_TAG:-latest}
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-      args:
-        APP_NAME: discovery
-        APP_PORT: ${DISCOVERY_PORT}
-    ports:
-      - "${DISCOVERY_PORT}:${DISCOVERY_PORT}"
-    environment:
-      SPRING_PROFILES_ACTIVE: docker
-      APP_PORT: ${DISCOVERY_PORT}
-      EUREKA_HOST: discovery
-    <<: *common-service
-    healthcheck:
-      test: [ "CMD-SHELL", "wget -qO- http://localhost:${DISCOVERY_PORT}/actuator/health" ]
-      <<: *common-healthcheck
-    profiles:
-      - app
-      - all
-
   gateway:
     image: abdelaziz333/ecommerce-gateway:${IMAGE_TAG:-latest}
     build:
@@ -54,7 +32,8 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       APP_PORT: ${GATEWAY_PORT}
       CORS_ORIGINS: http://localhost:5173
-      EUREKA_HOST: discovery
+      PRODUCT_URI: http://product:8081
+      ORDER_URI: http://order:8082
       POSTGRES_HOST: postgres
       POSTGRES_DB: auth
       POSTGRES_USER: ${POSTGRES_USER}
@@ -83,7 +62,6 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       APP_PORT: ${PRODUCT_PORT}
-      EUREKA_HOST: discovery
       POSTGRES_HOST: postgres
       POSTGRES_DB: product
       POSTGRES_USER: ${POSTGRES_USER}
@@ -109,7 +87,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       APP_PORT: ${ORDER_PORT}
-      EUREKA_HOST: discovery
+      PRODUCT_URI: http://product:8081
       POSTGRES_HOST: postgres
       POSTGRES_DB: orders
       POSTGRES_USER: ${POSTGRES_USER}

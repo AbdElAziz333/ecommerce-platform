@@ -18,8 +18,6 @@ spring:
     enabled: true
     clean-disabled: true
 
-eureka.client.serviceUrl.defaultZone: http://${EUREKA_HOST:localhost}:8080/eureka/
-
 management:
   endpoint.health:
     probes.enabled: true
@@ -32,7 +30,9 @@ logging:
   pattern.console: "%d{HH:mm:ss} %-5level [%thread] %logger{36} - %msg%n"
 
 server:
-  port: ${APP_PORT:8083}
+  port: ${APP_PORT:8082}
 
+clients:
+  product.url: ${PRODUCT_URI:http://localhost:8081}
 orders:
   shipping-fee: 50.00

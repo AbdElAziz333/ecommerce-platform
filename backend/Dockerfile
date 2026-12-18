@@ -9,14 +9,12 @@ ARG APP_PORT
 COPY build.gradle settings.gradle gradle.properties ./
 COPY gradle ./gradle
 
-COPY discovery/build.gradle discovery/
 COPY gateway/build.gradle gateway/
 COPY product/build.gradle product/
 COPY order/build.gradle order/
 
 RUN gradle :${APP_NAME}:dependencies --no-daemon
 
-COPY discovery/src discovery/src
 COPY gateway/src gateway/src
 COPY product/src product/src
 COPY order/src order/src

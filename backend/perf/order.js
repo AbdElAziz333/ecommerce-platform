@@ -10,7 +10,7 @@ const listOrdersDuration = new Trend('list_orders_duration', true);
 const getOrderDuration = new Trend('get_order_duration', true);
 const cartCountDuration = new Trend('cart_count_duration', true);
 
-const BASE_URL = __ENV.GATEWAY_URL || 'http://localhost:8081';
+const BASE_URL = __ENV.GATEWAY_URL || 'http://localhost:8080';
 const TEST_USER = {
     email: 'perf-order@test.com',
     password: 'PerfTest123!',

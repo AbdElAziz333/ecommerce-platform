@@ -2,8 +2,6 @@
 
 # Build
 
-build_discovery:
-	cd backend && ./gradlew :discovery:build --console=plain
 build_gateway:
 	cd backend && ./gradlew :gateway:build --console=plain
 build_product:
@@ -11,12 +9,10 @@ build_product:
 build_order:
 	cd backend && ./gradlew :order:build --console=plain
 
-build_apps: build_discovery build_gateway build_product build_order
+build_apps: build_gateway build_product build_order
 
 # Run Locally
 
-run_discovery:
-	cd backend && ./gradlew :discovery:bootRun --args='--spring.profiles.active=local' --console=plain
 run_gateway:
 	cd backend && ./gradlew :gateway:bootRun --args='--spring.profiles.active=local' --console=plain
 run_product:
@@ -25,7 +21,6 @@ run_order:
 	cd backend && ./gradlew :order:bootRun --args='--spring.profiles.active=local' --console=plain
 
 run_apps:
-	cd backend && ./gradlew :discovery:bootRun --args='--spring.profiles.active=local' --console=plain & \
 	cd backend && ./gradlew :gateway:bootRun  --args='--spring.profiles.active=local' --console=plain & \
 	cd backend && ./gradlew :product:bootRun  --args='--spring.profiles.active=local' --console=plain & \
 	cd backend && ./gradlew :order:bootRun    --args='--spring.profiles.active=local' --console=plain & \
@@ -33,8 +28,6 @@ run_apps:
 
 # Run Tests
 
-test_discovery:
-	cd backend && ./gradlew :discovery:test -Dspring.profiles.active=test --console=plain
 test_gateway:
 	cd backend && ./gradlew :gateway:test -Dspring.profiles.active=test --console=plain
 test_product:
@@ -42,7 +35,7 @@ test_product:
 test_order:
 	cd backend && ./gradlew :order:test -Dspring.profiles.active=test --console=plain
 
-test_apps: test_discovery test_gateway test_product test_order
+test_apps: test_gateway test_product test_order
 
 k6_gateway:
 	k6 run backend/perf/gateway.js
@@ -61,8 +54,6 @@ run_npm:
 
 # Docker Build
 
-docker_build_discovery:
-	docker compose -f docker-compose.yaml build discovery
 docker_build_product:
 	docker compose -f docker-compose.yaml build product
 docker_build_order:
@@ -72,13 +63,11 @@ docker_build_gateway:
 docker_build_frontend:
 	docker compose -f docker-compose.yaml build frontend
 
-docker_build_backend: docker_build_discovery docker_build_product docker_build_order docker_build_gateway
-docker_build_all: docker_build_discovery docker_build_product docker_build_order docker_build_gateway docker_build_frontend
+docker_build_backend: docker_build_product docker_build_order docker_build_gateway
+docker_build_all: docker_build_product docker_build_order docker_build_gateway docker_build_frontend
 
 # Docker Run
 
-docker_run_discovery:
-	docker compose -f docker-compose.yaml up discovery
 docker_run_product:
 	docker compose -f docker-compose.yaml up product
 docker_run_order:
@@ -106,8 +95,6 @@ docker_down_all:
 
 # Docker Push
 
-docker_push_discovery:
-	docker push abdelaziz333/ecommerce-discovery:0.0.1
 docker_push_gateway:
 	docker push abdelaziz333/ecommerce-gateway:0.0.1
 docker_push_product:
@@ -115,4 +102,4 @@ docker_push_product:
 docker_push_order:
 	docker push abdelaziz333/ecommerce-order:0.0.1
 
-docker_push_all: docker_push_discovery docker_push_gateway docker_push_product docker_push_order
+docker_push_all: docker_push_gateway docker_push_product docker_push_order

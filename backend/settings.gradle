@@ -1,5 +1,4 @@
 include (
-        'discovery',
         'gateway',
         'product',
         'order'

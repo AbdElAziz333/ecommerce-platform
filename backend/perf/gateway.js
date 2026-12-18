@@ -8,7 +8,7 @@ const currentUserDuration = new Trend('current_user_duration', true);
 const addressesDuration = new Trend('addresses_duration', true);
 const gatewayProductsDuration = new Trend('gateway_products_duration', true);
 
-const BASE_URL = __ENV.GATEWAY_URL || 'http://localhost:8081';
+const BASE_URL = __ENV.GATEWAY_URL || 'http://localhost:8080';
 const TEST_USER = {
     email: 'perf-gateway@test.com',
     password: 'PerfTest123!',
