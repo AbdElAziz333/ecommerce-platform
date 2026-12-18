@@ -7,7 +7,7 @@ const listDuration = new Trend('list_products_duration', true);
 const detailDuration = new Trend('product_detail_duration', true);
 const notFoundDuration = new Trend('product_not_found_duration', true);
 
-const BASE_URL = __ENV.GATEWAY_URL || 'http://localhost:8081';
+const BASE_URL = __ENV.GATEWAY_URL || 'http://localhost:8080';
 
 const SLUG_PAGES = 3;      // how many pages setup crawls to collect slugs
 const MAX_PAGE = 2;        // pages the list requests pick from
